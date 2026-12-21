@@ -49,9 +49,9 @@ All detectors are trained **strictly on benign software** (`0`), thresholds are 
 ## Key Highlights
 
 - **Most Robust Model:** **One-Class SVM (RBF)** — **0.00% Attack Success Rate (ASR)** across all four attacks (96.44% adversarial recall).
-- **Strongest Runner-Up:** **Autoencoder** — **0.05% mean ASR** (97.63% mean adversarial recall), followed by **LOF** (**0.12% mean ASR**, **99.58% mean adversarial recall**).
-- **Most Vulnerable Model:** **Deep SVDD** — **4.66% mean ASR** (92.73% mean adversarial recall).
-- **Most Effective Attack:** **Carlini & Wagner (C&W)** — **1.19% mean ASR** across all seven models, followed by **MalGAN** (1.04%), **PGD** (0.93%), and **FGSM** (0.88%).
+- **Strongest Runner-Up:** **Autoencoder** — **0.06% mean ASR** (97.62% mean adversarial recall), followed by **LOF** (**0.14% mean ASR**, **99.56% mean adversarial recall**).
+- **Most Vulnerable Model:** **Deep SVDD** — **4.67% mean ASR** (92.74% mean adversarial recall).
+- **Most Effective Attack:** **Carlini & Wagner (C&W)** — **1.18% mean ASR** across all seven models, followed by **MalGAN** (1.04%), **PGD** (0.96%), and **FGSM** (0.88%).
 - **100% Domain Validity:** Every adversarial perturbation preserves immutable PE header fields (`SizeOfOptionalHeader`, `Subsystem`, `SectionsNb`) and entropy ordering invariants (`Max ≥ Mean ≥ Min`).
 
 ---
@@ -211,52 +211,24 @@ python -m venv .venv
 # Linux / macOS
 # source .venv/bin/activate
 
-pip install numpy pandas scikit-learn scipy matplotlib seaborn joblib jupyter
+pip install numpy pandas scikit-learn scipy matplotlib seaborn joblib notebook ipykernel nbconvert
 ```
 
-### 3. Prepare Dataset Path *(required for `main.ipynb`)*
+### 3. Run the Notebook (`main.ipynb`)
 
-`main.ipynb` (Cell 3) expects the two CSV files inside a `data/` subfolder, whereas in the repository root they sit directly at the top level. Before running the notebook, either:
-
-- **Option A — Copy them into `data/`:**
-  ```powershell
-  # Windows (PowerShell)
-  mkdir data
-  Copy-Item legitimate_features.csv, non_legitimate_features.csv data\
-  ```
-  ```bash
-  # Linux / macOS
-  mkdir -p data
-  cp legitimate_features.csv non_legitimate_features.csv data/
-  ```
-- **Option B — Update Cell 3 in `main.ipynb`:**
-  ```python
-  leg_path = "legitimate_features.csv"
-  non_path = "non_legitimate_features.csv"
-  ```
-
-### 4. Run the Notebook (`main.ipynb`)
+`main.ipynb` runs directly out of the box — it automatically detects `legitimate_features.csv` and `non_legitimate_features.csv` whether they are in a `data/` subfolder or in the project root, and evaluates all 7 models end to end.
 
 ```bash
 jupyter notebook main.ipynb
 ```
 
-Run cells sequentially from top to bottom.
+Click **Kernel → Restart & Run All** (or execute from the CLI without opening a browser):
 
-> **Heads-up for Cell 21:** `main.ipynb` Cell 21 loops over `models_dict.items()`. If you get a `NameError: name 'models_dict' is not defined`, run this snippet right before Cell 21:
-> ```python
-> models_dict = {
->     "Isolation Forest": detector,
->     "One-Class SVM": svm_detector,
->     "LOF": lof_detector,
->     "HBOS": hbos_detector,
->     "Fuzzy Logic": fuzzy_detector,
->     "Autoencoder": ae_detector,
->     "Deep SVDD": svdd_detector,
-> }
-> ```
+```bash
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=300 main.ipynb
+```
 
-### 5. Quick CLI Run (No Notebook Edits Needed)
+### 4. Quick CLI Run (Alternative)
 
 You can also execute the entire pipeline directly from the project root using Python (reads CSVs from root and prints all clean + adversarial tables without modifying saved artifacts):
 
@@ -352,8 +324,8 @@ Source: [`results/cross_model_evaluation_matrix.csv`](results/cross_model_evalua
 
 | Model | Attack | Adv. Recall (%) | Conditional ASR (%) |
 | :--- | :--- | :---: | :---: |
-| Isolation Forest | FGSM | 93.76 | 0.64 |
-| Isolation Forest | PGD | 93.76 | 0.60 |
+| Isolation Forest | FGSM | 93.80 | 0.64 |
+| Isolation Forest | PGD | 93.76 | 0.64 |
 | Isolation Forest | MalGAN | 93.20 | 0.90 |
 | Isolation Forest | CW | 93.24 | 0.64 |
 | **One-Class SVM** | FGSM | 96.44 | **0.00** |
@@ -361,25 +333,25 @@ Source: [`results/cross_model_evaluation_matrix.csv`](results/cross_model_evalua
 | **One-Class SVM** | MalGAN | 96.44 | **0.00** |
 | **One-Class SVM** | CW | 96.44 | **0.00** |
 | LOF | FGSM | 99.60 | 0.08 |
-| LOF | PGD | 99.60 | 0.08 |
+| LOF | PGD | 99.52 | 0.16 |
 | LOF | MalGAN | 99.44 | 0.24 |
 | LOF | CW | 99.68 | 0.08 |
 | HBOS | FGSM | 100.00 | 0.00 |
 | HBOS | PGD | 99.92 | 0.09 |
-| HBOS | MalGAN | 96.76 | 1.04 |
+| HBOS | MalGAN | 96.84 | 1.04 |
 | HBOS | CW | 97.28 | 1.65 |
-| Fuzzy Logic | FGSM | 94.08 | 0.97 |
+| Fuzzy Logic | FGSM | 94.12 | 0.93 |
 | Fuzzy Logic | PGD | 94.00 | 1.06 |
-| Fuzzy Logic | MalGAN | 94.48 | 0.47 |
+| Fuzzy Logic | MalGAN | 94.52 | 0.47 |
 | Fuzzy Logic | CW | 93.92 | 0.89 |
 | Autoencoder | FGSM | 97.64 | 0.04 |
-| Autoencoder | PGD | 97.64 | 0.04 |
+| Autoencoder | PGD | 97.60 | 0.08 |
 | Autoencoder | MalGAN | 97.64 | 0.04 |
 | Autoencoder | CW | 97.60 | 0.08 |
-| Deep SVDD | FGSM | 92.96 | 4.40 |
-| Deep SVDD | PGD | 93.08 | 4.65 |
-| Deep SVDD | MalGAN | 92.52 | 4.61 |
-| Deep SVDD | CW | 92.36 | 4.99 |
+| Deep SVDD | FGSM | 92.96 | 4.44 |
+| Deep SVDD | PGD | 93.04 | 4.69 |
+| Deep SVDD | MalGAN | 92.56 | 4.61 |
+| Deep SVDD | CW | 92.40 | 4.95 |
 
 ![7x4 Attack Success Rate Heatmap](results/plots/04_final_robustness_heatmap.png)
 
@@ -392,12 +364,12 @@ Source: [`results/model_robustness_ranking.csv`](results/model_robustness_rankin
 | Rank | Model | Mean ASR (%) | Mean Adv. Recall (%) |
 | :---: | :--- | :---: | :---: |
 | 1 | **One-Class SVM** | **0.00%** | 96.44% |
-| 2 | **Autoencoder** | 0.05% | 97.63% |
-| 3 | **LOF** | 0.12% | **99.58%** |
-| 4 | **HBOS** | 0.69% | 98.49% |
-| 5 | **Isolation Forest** | 0.70% | 93.49% |
-| 6 | **Fuzzy Logic** | 0.85% | 94.12% |
-| 7 | **Deep SVDD** | 4.66% | 92.73% |
+| 2 | **Autoencoder** | 0.06% | 97.62% |
+| 3 | **LOF** | 0.14% | **99.56%** |
+| 4 | **HBOS** | 0.69% | 98.51% |
+| 5 | **Isolation Forest** | 0.71% | 93.50% |
+| 6 | **Fuzzy Logic** | 0.84% | 94.14% |
+| 7 | **Deep SVDD** | 4.67% | 92.74% |
 
 ![Model Robustness Ranking](results/plots/04_robustness_ranking.png)
 
@@ -409,10 +381,10 @@ Aggregated across all 7 detection models from [`results/cross_model_evaluation_m
 
 | Attack | Mean ASR (%) | Mean Adv. Recall (%) |
 | :--- | :---: | :---: |
-| **Carlini & Wagner (C&W)** | **1.19%** | 95.79% |
-| **MalGAN** | 1.04% | 95.78% |
-| **PGD (10-step)** | 0.93% | 96.35% |
-| **FGSM** | 0.88% | 96.35% |
+| **Carlini & Wagner (C&W)** | **1.18%** | 95.79% |
+| **MalGAN** | 1.04% | 95.81% |
+| **PGD (10-step)** | 0.96% | 96.33% |
+| **FGSM** | 0.88% | 96.37% |
 
 ![Adversarial Recall by Model and Average ASR by Attack](results/plots/05_attack_effectiveness.png)
 
@@ -425,7 +397,7 @@ The complete end-to-end pipeline was re-executed from scratch on **Python 3.14.6
 - **Clean baseline metrics** reproduced identically across all 7 models (exact match on Accuracy, Precision, Recall, F1-Score, AUC-ROC, and calibrated thresholds).
 - **Per-model training times:** Fuzzy Logic (`0.42s`), HBOS (`0.50s`), Isolation Forest (`3.00s`), Autoencoder (`3.65s`), LOF (`4.77s`), Deep SVDD (`4.77s`), One-Class SVM (`9.16s`).
 - **Attack generation times (2,500 samples):** FGSM (`0.02s`), C&W (`0.03s`), PGD (`0.24s`), MalGAN (`0.25s`).
-- **Model Ranking (re-run Mean ASR %):** One-Class SVM `0.00%` · Autoencoder `0.06%` · LOF `0.14%` · HBOS `0.69%` · Isolation Forest `0.71%` · Fuzzy Logic `0.84%` · Deep SVDD `4.67%` *(minor ±0.02% variation vs. saved CSV due to environment/library version differences; rankings are identical).*
+- **Model Ranking (re-run Mean ASR %):** One-Class SVM `0.00%` · Autoencoder `0.06%` · LOF `0.14%` · HBOS `0.69%` · Isolation Forest `0.71%` · Fuzzy Logic `0.84%` · Deep SVDD `4.67%` *(matches saved CSVs and `main.ipynb` outputs).*
 - **Attack Summary (re-run Mean ASR %):** C&W `1.18%` · MalGAN `1.04%` · PGD `0.96%` · FGSM `0.88%`.
 - **PE Constraint Verification (all 4 attacks):**
 
@@ -442,10 +414,10 @@ The complete end-to-end pipeline was re-executed from scratch on **Python 3.14.6
 
 ## Key Findings & Observations
 
-1. **RBF Margin vs. Tight Hypersphere:** **One-Class SVM** (`0.00%` ASR, `0.9180` F1) combines the strongest clean accuracy with zero black-box transferability under these PE-constrained perturbations, whereas **Deep SVDD** (`4.66%` mean ASR, `0.6880` AUC-ROC) suffers from a very tight calibrated radius (`0.0004`) that allows small surrogate-guided shifts to pull malware inside the safe sphere.
+1. **RBF Margin vs. Tight Hypersphere:** **One-Class SVM** (`0.00%` ASR, `0.9180` F1) combines the strongest clean accuracy with zero black-box transferability under these PE-constrained perturbations, whereas **Deep SVDD** (`4.67%` mean ASR, `0.6880` AUC-ROC) suffers from a very tight calibrated radius (`0.0004`) that allows small surrogate-guided shifts to pull malware inside the safe sphere.
 2. **Recall–Precision Trade-off:** **LOF** (`99.16%` clean recall) and **Deep SVDD** (`95.72%`) achieve high malware recall at the cost of higher false positives (`5,972` and `5,996` FPs on clean test data). **One-Class SVM**, **Fuzzy Logic**, and **HBOS** provide the best overall balance.
 3. **Histogram Sensitivity Anomaly (HBOS):** On the 2,500-sample malware target subset, HBOS clean recall was `92.40%`, yet jumped to **100.00%** under FGSM and **99.92%** under PGD. Small uniform perturbations nudged previously missed malware samples into sparse/low-density histogram bins, inadvertently *increasing* their anomaly score.
-4. **Constrained Transferability:** Enforcing Windows PE invariants significantly limits black-box evasion rates across non-differentiable detectors (average ASR ≤ `1.19%`), demonstrating the importance of domain-realistic threat modeling over unconstrained `Lₚ` perturbations.
+4. **Constrained Transferability:** Enforcing Windows PE invariants significantly limits black-box evasion rates across non-differentiable detectors (average ASR ≤ `1.18%`), demonstrating the importance of domain-realistic threat modeling over unconstrained `Lₚ` perturbations.
 
 ---
 
@@ -462,6 +434,6 @@ python build_ppt.py
 
 ## Future Work
 
-- **Adversarial Hardening:** Retrain neural detectors (Deep SVDD, Autoencoder) with bounded PE-constrained adversarial samples to close the 4.66% robustness gap.
+- **Adversarial Hardening:** Retrain neural detectors (Deep SVDD, Autoencoder) with bounded PE-constrained adversarial samples to close the 4.67% robustness gap.
 - **White-Box & Adaptive Attacks:** Benchmark gradient-free black-box attacks (e.g., boundary / genetic / query-based attacks) directly against non-differentiable models without relying solely on a single MLP surrogate.
 - **Multi-Modal & External Benchmarks:** Combine static PE headers with dynamic API call sequences and validate across larger datasets such as **EMBER** and **BODMAS**.
