@@ -266,52 +266,59 @@ def repeated_runs(context):
 GRADIENT_MODELS = ("One-Class SVM", "Fuzzy Logic", "Autoencoder", "Deep SVDD")
 
 
+def _direct_job(name, detector, epsilon, X, constraints):
+    from attacks.fgsm import FGSMAttack
+    from attacks.pgd import PGDAttack
+    from attacks.query_attack import ScoreQueryAttack
+    attacks = {"Direct query": ScoreQueryAttack(detector, constraints, epsilon,
+                                                **config.QUERY_PARAMS)}
+    if name in GRADIENT_MODELS:
+        attacks["Direct FGSM"] = FGSMAttack(detector, constraints, epsilon)
+        attacks["Direct PGD"] = PGDAttack(detector, constraints, epsilon)
+    return {label: attack.perturb(X) for label, attack in attacks.items()}
+
+
 def direct_attacks(context):
     """Attack each detector itself instead of the surrogate.
 
     Four detectors have an exact score gradient, so FGSM and PGD are used on them.
     All seven are also attacked by random search on their anomaly score.
     """
-    from attacks.fgsm import FGSMAttack
-    from attacks.pgd import PGDAttack
-    from attacks.query_attack import ScoreQueryAttack
     X, constraints = context.data.X_target, context.constraints
+    grid = [(n, e) for n in context.detectors for e in config.EPSILON_SWEEP]
+    done = Parallel(n_jobs=config.N_JOBS, max_nbytes=None)(
+        delayed(_direct_job)(n, context.detectors[n], e, X, constraints) for n, e in grid)
     frames = []
-    for name, detector in context.detectors.items():
-        for epsilon in config.EPSILON_SWEEP:
-            attacks = {"Direct query": ScoreQueryAttack(detector, constraints, epsilon,
-                                                        **config.QUERY_PARAMS)}
-            if name in GRADIENT_MODELS:
-                attacks["Direct FGSM"] = FGSMAttack(detector, constraints, epsilon)
-                attacks["Direct PGD"] = PGDAttack(detector, constraints, epsilon)
-            for label, attack in attacks.items():
-                X_adv = attack.perturb(X)
-                for targets, keep in (("All", None), ("Unique", context.data.target_unique)):
-                    frame = score(context, X_adv, models={name: detector}, subset=keep)
-                    frame.insert(1, "Attack", label)
-                    frame.insert(2, "Epsilon", epsilon)
-                    frame.insert(3, "Targets", targets)
-                    frames.append(frame)
+    for (name, epsilon), sets in zip(grid, done):
+        for label, X_adv in sets.items():
+            for targets, keep in (("All", None), ("Unique", context.data.target_unique)):
+                frame = score(context, X_adv, models={name: context.detectors[name]}, subset=keep)
+                frame.insert(1, "Attack", label)
+                frame.insert(2, "Epsilon", epsilon)
+                frame.insert(3, "Targets", targets)
+                frames.append(frame)
     return pd.concat(frames, ignore_index=True)
+
+
+def _query_seed_job(name, detector, seed, X, constraints):
+    from attacks.query_attack import ScoreQueryAttack, best_of_random
+    caught, tries = detector.predict(X) == 1, config.QUERY_PARAMS["max_queries"]
+    attack = ScoreQueryAttack(detector, constraints, config.EPSILON,
+                              random_state=seed, **config.QUERY_PARAMS)
+    random_best = best_of_random(detector, X, constraints, config.EPSILON, tries, seed)
+    return [{"Model": name, "Attack": label, "Seed": seed,
+             "ASR": 100 * np.mean(detector.predict(X_adv)[caught] == 0)}
+            for label, X_adv in (("Direct query", attack.perturb(X)),
+                                 ("Best of 200 random", random_best))]
 
 
 def query_seeds(context):
     """Query attack and its random control over five seeds, unique targets only."""
-    from attacks.query_attack import ScoreQueryAttack, best_of_random
-    keep = context.data.target_unique
-    X, constraints = context.data.X_target[keep], context.constraints
-    tries, rows = config.QUERY_PARAMS["max_queries"], []
-    for name, detector in context.detectors.items():
-        caught = detector.predict(X) == 1
-        for seed in config.SEEDS:
-            attack = ScoreQueryAttack(detector, constraints, config.EPSILON,
-                                      random_state=seed, **config.QUERY_PARAMS)
-            random_best = best_of_random(detector, X, constraints, config.EPSILON, tries, seed)
-            for label, X_adv in (("Direct query", attack.perturb(X)),
-                                 ("Best of 200 random", random_best)):
-                rows.append({"Model": name, "Attack": label, "Seed": seed,
-                             "ASR": 100 * np.mean(detector.predict(X_adv)[caught] == 0)})
-    return pd.DataFrame(rows)
+    X = context.data.X_target[context.data.target_unique]
+    done = Parallel(n_jobs=config.N_JOBS, max_nbytes=None)(
+        delayed(_query_seed_job)(name, detector, seed, X, context.constraints)
+        for name, detector in context.detectors.items() for seed in config.SEEDS)
+    return pd.DataFrame([row for rows in done for row in rows])
 
 
 def transfer_vs_direct(unique_matrix, direct, seeds):
