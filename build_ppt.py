@@ -4,9 +4,10 @@ Uses ONLY Python's built-in standard library (zipfile, struct, os, xml.sax.saxut
 so it never triggers Windows Application Control / DLL blocking errors!
 
 Usage:
-    E:\python\python.exe build_ppt.py
+    python build_ppt.py
 """
 
+import csv
 import os
 import struct
 import zipfile
@@ -353,9 +354,26 @@ class SlideBuilder:
         )
 
 
+def load_results():
+    """Read the main matrix and ranking written by run_all.py."""
+    matrix, ranking = {}, []
+    with open(os.path.join("results", "cross_model_evaluation_matrix.csv"), newline="") as file:
+        for row in csv.DictReader(file):
+            matrix.setdefault(row["Model"], {})[row["Attack"]] = (float(row["Adv_Recall"]), float(row["ASR"]))
+    with open(os.path.join("results", "model_robustness_ranking.csv"), newline="") as file:
+        for row in csv.DictReader(file):
+            ranking.append((row["Model"], float(row["ASR"]), float(row["Adv_Recall"])))
+    direct = {}
+    with open(os.path.join("results", "extra", "transfer_vs_direct.csv"), newline="") as file:
+        for row in csv.DictReader(file):
+            direct[row["Model"]] = float(row["Direct_Highest"])
+    return matrix, ranking, direct
+
+
 def build_slides():
     slides = []
     media_registry = []
+    matrix, ranking, direct = load_results()
 
     # ==========================================================================
     # SLIDE 1: TITLE SLIDE
@@ -364,9 +382,8 @@ def build_slides():
     s1.add_textbox(
         1.0, 1.80, 11.333, 2.0,
         [
-            make_paragraph([make_run("Adaptive Adversarial Attack and Defence", size_pt=38, color=NAVY)], align="ctr", space_after_pt=12),
-            make_paragraph([make_run("Robustness Evaluation of Seven Unsupervised PE Malware Detectors", size_pt=22, color=NAVY)], align="ctr", space_after_pt=4),
-            make_paragraph([make_run("Against Four Domain-Constrained Adversarial Attacks", size_pt=22, color=NAVY)], align="ctr", space_after_pt=0),
+            make_paragraph([make_run("Robustness Evaluation of Seven Unsupervised PE Malware Detectors", size_pt=28, color=NAVY)], align="ctr", space_after_pt=12),
+            make_paragraph([make_run("Against Four Adversarial Attacks", size_pt=26, color=NAVY)], align="ctr", space_after_pt=0),
         ]
     )
     s1.add_textbox(
@@ -515,7 +532,7 @@ def build_slides():
             "Schölkopf et al. (2001) — Estimating Support of High-Dim Distribution",
             "One-Class SVM (RBF)",
             "Maps benign data via RBF kernel to separate normal support from origin with parameter ν",
-            "Core kernel boundary detector (ranked #1 most robust: 0.00% ASR)"
+            "Core kernel boundary detector (0.00% ASR under transferred attacks)"
         ],
         [
             "Liu et al. (2008) Isolation Forest & Breunig et al. (2000) LOF",
@@ -561,7 +578,7 @@ def build_slides():
             "Gap 2: Unconstrained Perturbations Break PE Files",
             "Standard gradient attacks (FGSM, PGD, C&W) modify features freely, producing negative counts, impossible byte entropies (> 8.0), or corrupted Windows PE headers.",
             "Our Work",
-            "Enforces apply_pe_constraints() freezing immutable structural headers (SizeOfOptionalHeader, Subsystem, SectionsNb) while preserving Shannon entropy bounds and invariants."
+            "Projects raw feature values, freezing immutable structural headers (SizeOfOptionalHeader, Subsystem, SectionsNb) while preserving Shannon entropy bounds and invariants."
         ),
     ]
     for col_idx, (g_title, g_body, o_title, o_body) in enumerate(gaps):
@@ -580,17 +597,17 @@ def build_slides():
         [
             "1. Gradient Attacks vs. Non-Differentiable Models & MalGAN",
             "FGSM, PGD & C&W require calculus gradients, whereas tree/density models (Isolation Forest, LOF, HBOS) have no gradients and MalGAN uses a generative proxy.",
-            "Built a differentiable 2-layer MLP SurrogateDetector using central-difference numerical gradients for black-box transfer attacks, paired with a MalGAN proxy."
+            "Built a differentiable 2-layer MLP SurrogateDetector with exact gradients for transfer attacks, and trained a MalGAN-style generator against it."
         ],
         [
             "2. Critical PE Features Getting Corrupted During Attacks",
             "Unconstrained attack perturbations alter immutable Windows loader fields or violate Shannon entropy limits (> 8.0 or Max < Mean).",
-            "Implemented apply_pe_constraints() to freeze structural indices (0, 6, 8), enforce non-negativity & [0, 8] entropy bounds in raw space, and maintain Max >= Mean >= Min."
+            "Implemented a raw-space projection to freeze structural indices (0, 6, 8), enforce non-negativity & [0, 8] entropy bounds together with epsilon, and maintain Max >= Mean >= Min."
         ],
         [
             "3. Cross-Class Collisions & Index Leakage in Dataset",
             "Raw CSVs contained 'Unnamed: 0' row-index artifacts plus 85 identical 15-feature vectors appearing in BOTH Benign and Malware classes.",
-            "Dropped 'Unnamed: 0', removed all 85 conflicting vectors from the benign pool (leaving 75,387 pure benign samples), and applied RobustScaler fit strictly on train data."
+            "Dropped 'Unnamed: 0', removed the 116 benign rows with these 85 vectors (leaving 75,387 pure benign samples), and applied RobustScaler fit strictly on train data."
         ],
     ]
     s8.add_table(0.55, 1.35, 12.2, 5.1, ["Challenge Faced", "Root Cause / Problem", "How We Overcame It"], challenges, font_size=14, col_widths=[3.2, 4.3, 4.7])
@@ -602,10 +619,10 @@ def build_slides():
     s9 = SlideBuilder()
     s9.add_header_footer("Proposed Methodology & System Architecture", 9)
     flow_steps = [
-        (1, "PE Dataset & Hygiene", "216,352 PE samples;\ndrop index + 85 conflicts;\n80/20 + Val/Test split", LIGHT_BLUE_BG, NAVY),
+        (1, "PE Dataset & Hygiene", "216,352 PE samples;\ndrop index + 116 rows;\n80/20 + Val/Test split", LIGHT_BLUE_BG, NAVY),
         (2, "Robust Scaling", "RobustScaler fit ONLY\non 60,309 benign train\n(median & IQR)", LIGHT_BLUE_BG, NAVY),
         (3, "7 Detectors", "IForest, OCSVM, LOF,\nHBOS, Fuzzy Logic,\nAutoencoder, Deep SVDD", LIGHT_BLUE_BG, NAVY),
-        (4, "Surrogate + Rules", "MLP Gradient Proxy +\nPE Domain Projector\n(apply_pe_constraints)", LIGHT_GREEN_BG, GREEN_TEXT),
+        (4, "Surrogate + Rules", "MLP Gradient Proxy +\nPE Domain Projector\n(raw feature values)", LIGHT_GREEN_BG, GREEN_TEXT),
         (5, "7 x 4 Benchmark", "FGSM, PGD, MalGAN, C&W\non 2,500 malware samples;\nASR & Recall Matrix", ORANGE_BG, CRIMSON),
     ]
     for idx, (num, title, sub, fill_c, badge_c) in enumerate(flow_steps):
@@ -624,8 +641,8 @@ def build_slides():
         0.6, 1.35, 6.2, 5.25,
         "Dataset Sanitization & Split (Done)",
         [
-            ("Raw Data: ", "75,503 Benign + 140,849 Malware = 216,352 rows (15 PE header & entropy features)."),
-            ("Conflict Removal: ", "Dropped 'Unnamed: 0' index artifact and isolated 85 cross-class duplicate vectors → 75,387 pure benign rows."),
+            ("Raw Data: ", "75,503 Benign + 140,849 Malware = 216,352 rows (15 PE header & entropy features). Source: TODO, author to confirm."),
+            ("Conflict Removal: ", "Dropped 'Unnamed: 0' index artifact and removed 116 benign rows (85 cross-class vectors) → 75,387 pure benign rows."),
             ("80/20 Partitioning: ", "60,309 Benign-only training samples (80%); 43,248 held-out samples (20%) split 50/50 into Validation (21,624) & Final Test (21,624)."),
             ("Preprocessing: ", "RobustScaler fit strictly on benign train data; all 7 trained checkpoints saved in saved_models/."),
         ],
@@ -656,9 +673,9 @@ def build_slides():
         0.6, 1.35, 5.6, 5.25,
         "Surrogate & PE Constraints (Done)",
         [
-            ("SurrogateDetector: ", "2-layer MLP (32→16) trained on validation data; computes central-difference numerical gradients across all 15 features (eps = 0.0001)."),
+            ("SurrogateDetector: ", "2-layer MLP (32→16) trained on validation data; supplies exact gradients for all 15 features."),
             ("Rule 1 (Immutability): ", "Freezes SizeOfOptionalHeader (0), Subsystem (6), and SectionsNb (8)."),
-            ("Rule 2 (Non-negativity): ", "Clips negative values to 0.0 in raw PE space."),
+            ("Rule 2 (Non-negativity): ", "Clips negative values to 0.0 in raw PE space, never in scaled space."),
             ("Rule 3 (Entropy Bounds): ", "Caps all 5 entropy features within [0.0, 8.0] and enforces Max >= Mean >= Min invariants."),
         ],
         body_size=14
@@ -668,9 +685,9 @@ def build_slides():
         "4 Adversarial Attacks Saved in saved_attacks/ (Done)",
         [
             ("1. FGSM (Fast Gradient Sign): ", "Single-step perturbation of size ε = 0.15 along negative gradient sign."),
-            ("2. PGD (Projected Gradient Descent): ", "Random restart in [-0.15, +0.15] + 10 iterative steps (α = 0.03) with PE projection every step."),
-            ("3. MalGAN (Generative Proxy): ", "MLP generator proxy + randomized per-feature shift magnitudes in [0.01, 0.12] guided by surrogate gradients."),
-            ("4. Carlini & Wagner (C&W): ", "L2-normalized gradient optimization scaling perturbation proportionally to feature sensitivity (c = 1.0)."),
+            ("2. PGD (Projected Gradient Descent): ", "Random start in [-0.15, +0.15] + 10 iterative steps (α = 0.03) with PE projection every step."),
+            ("3. MalGAN-style: ", "Generator network trained on validation malware against the surrogate; output limited to ε = 0.15."),
+            ("4. Carlini & Wagner (C&W): ", "Iterative L2 optimization with a search over c for each sample; no fixed ε."),
             ("Target Dataset: ", "2,500 test malware samples perturbed per attack (saved as .npz)."),
         ],
         body_size=14
@@ -731,13 +748,11 @@ def build_slides():
         "Mean ASR (%)"
     ]
     matrix_rows = [
-        ["One-Class SVM", "96.44% / 0.00%", "96.44% / 0.00%", "96.44% / 0.00%", "96.44% / 0.00%", "0.00%"],
-        ["Autoencoder", "97.64% / 0.04%", "97.64% / 0.04%", "97.64% / 0.04%", "97.60% / 0.08%", "0.05%"],
-        ["LOF", "99.60% / 0.08%", "99.60% / 0.08%", "99.44% / 0.24%", "99.68% / 0.08%", "0.12%"],
-        ["HBOS", "100.00% / 0.00%", "99.92% / 0.09%", "96.76% / 1.04%", "97.28% / 1.65%", "0.69%"],
-        ["Isolation Forest", "93.76% / 0.64%", "93.76% / 0.60%", "93.20% / 0.90%", "93.24% / 0.64%", "0.70%"],
-        ["Fuzzy Logic", "94.08% / 0.97%", "94.00% / 1.06%", "94.48% / 0.47%", "93.92% / 0.89%", "0.85%"],
-        ["Deep SVDD", "92.96% / 4.40%", "93.08% / 4.65%", "92.52% / 4.61%", "92.36% / 4.99%", "4.66%"],
+        [name]
+        + [f"{matrix[name][attack][0]:.2f}% / {matrix[name][attack][1]:.2f}%"
+           for attack in ("FGSM", "PGD", "MalGAN", "CW")]
+        + [f"{mean_asr:.2f}%"]
+        for name, mean_asr, _ in ranking
     ]
     s14.add_table(
         0.55, 1.35, 12.2, 4.95, matrix_headers, matrix_rows,
@@ -755,10 +770,11 @@ def build_slides():
         8.2, 1.35, 4.55, 5.35,
         "28-Run Matrix Insights",
         [
-            ("Most Robust (0.00% ASR): ", "One-Class SVM blocked 100% of FGSM, PGD, MalGAN & C&W transfers (96.44% Adv Recall)."),
-            ("Near-Zero Evasion: ", "Autoencoder (0.05% mean ASR) and LOF (0.12% mean ASR) showed strong resistance under PE constraints."),
-            ("Most Vulnerable (4.66% ASR): ", "Deep SVDD suffered highest evasion across all attacks (peaking at 4.99% under C&W)."),
-            ("Strongest Attack: ", "Carlini & Wagner (C&W) achieved highest ASR on Deep SVDD (4.99%) & HBOS (1.65%)."),
+            ("One-Class SVM (0.00% ASR): ", "No transferred attack worked, probably because of its very small gamma. But one large change, to Characteristics, evades it 90% of the time."),
+            ("Highest Mean ASR (5.87%): ", "Deep SVDD, from 4.69% (PGD) to 7.75% (C&W)."),
+            ("Highest Single ASR: ", "C&W reaches 13.72% on Fuzzy Logic (mean of five seeds: 10.73%), but it has no epsilon limit."),
+            ("Random Noise Check: ", "Only 9 of 28 combinations beat noise of the same size, and 3 of 28 without repeated samples."),
+            ("Direct Attack: ", "PGD with the Autoencoder's own gradients reaches 23.34% at ε = 0.15 on all 2,500 samples, against 0.25% when transferred."),
         ],
         body_size=13.5
     )
@@ -768,19 +784,22 @@ def build_slides():
     # SLIDE 16: RESULTS 5 - ROBUSTNESS RANKING GRAPH & TABLE
     # ==========================================================================
     s16 = SlideBuilder()
-    s16.add_header_footer("Results 5: Overall Model Robustness Ranking", 16)
+    s16.add_header_footer("Results 5: Ranking under Transferred Attacks vs. Direct Attacks", 16)
     s16.add_picture(os.path.join("results", "plots", "04_robustness_ranking.png"), 0.55, 1.40, 7.35, media_registry)
-    rank_headers = ["Rank", "Model", "Mean ASR", "Adv Recall"]
+    rank_headers = ["Rank", "Model", "Transfer ASR", "Direct ASR"]
     rank_rows = [
-        ["1", "One-Class SVM", "0.00%", "96.44%"],
-        ["2", "Autoencoder", "0.05%", "97.63%"],
-        ["3", "LOF", "0.12%", "99.58%"],
-        ["4", "HBOS", "0.69%", "98.49%"],
-        ["5", "Isolation Forest", "0.70%", "93.49%"],
-        ["6", "Fuzzy Logic", "0.85%", "94.12%"],
-        ["7", "Deep SVDD", "4.66%", "92.73%"],
+        [str(i), name, f"{mean_asr:.2f}%", f"{direct[name]:.2f}%"]
+        for i, (name, mean_asr, _) in enumerate(ranking, 1)
     ]
-    s16.add_table(8.1, 1.45, 4.65, 4.5, rank_headers, rank_rows, font_size=13, col_widths=[0.65, 1.85, 1.05, 1.1])
+    s16.add_table(8.1, 1.45, 4.65, 4.5, rank_headers, rank_rows, font_size=13, col_widths=[0.65, 1.7, 1.15, 1.15])
+    s16.add_textbox(
+        0.6, 6.10, 12.1, 0.85,
+        [make_paragraph([
+            make_run("The rank covers transferred attacks only, not overall robustness. ", size_pt=13.5, bold=True, color=BLACK),
+            make_run("Transfer ASR is the mean of the four attacks on 2,500 samples. Direct ASR is the best attack on the detector itself at ε = 0.15, on 1,646 unique samples. HBOS is 2nd and the Autoencoder 3rd by transfer, but both are much weaker when attacked directly.", size_pt=13.5, color=BLACK),
+        ], space_after_pt=0)],
+        margin_lr=0, margin_tb=0
+    )
     slides.append(s16)
 
     # ==========================================================================
@@ -793,8 +812,8 @@ def build_slides():
         "Conclusion",
         [
             ("1. Strong Unsupervised Detection: ", "Benign-only models detected >92% to 99.16% of unseen malware on clean PE data (One-Class SVM F1 = 0.918, HBOS AUC = 0.917)."),
-            ("2. PE Constraints Limit Evasion: ", "When attacks preserve valid Windows PE structure and entropy invariants, black-box transfer ASR stays low (0.00% - 4.99%)."),
-            ("3. Robustness Winner: ", "One-Class SVM achieved 0.00% ASR across all 4 attacks, while Deep SVDD was most sensitive (4.66% mean ASR)."),
+            ("2. Transferred Attacks Are Weak: ", "ASR is 0.00% - 13.72%, and only 9 of 28 combinations beat random noise (3 of 28 without repeated samples). At ε = 0.15, FGSM, PGD and MalGAN evade even the surrogate only about 3% of the time."),
+            ("3. Low ASR Is Not Proof of Robustness: ", "On all 2,500 samples, direct attacks reach 23.34% on Autoencoder and 14.12% on Deep SVDD. One-Class SVM had 0.00% under small attacks, but one large feature change evades it 90% of the time."),
         ],
         header_bg=NAVY, body_bg=LIGHT_BLUE_BG, body_size=14
     )
@@ -803,7 +822,7 @@ def build_slides():
         "Future Work",
         [
             ("1. Problem-Space Binary Rewriting: ", "Map perturbed feature vectors back to live executable binaries (via LIEF/pefile) to verify runtime execution."),
-            ("2. Adversarial Hardening: ", "Retrain neural detectors (Deep SVDD, Autoencoder) with bounded adversarial samples to close the 4.66% gap."),
+            ("2. Adversarial Hardening: ", "Retrain neural detectors (Deep SVDD, Autoencoder) with bounded adversarial samples to reduce their ASR under direct attacks."),
             ("3. Multi-Modal Features & Datasets: ", "Combine static PE headers with dynamic API call sequences and benchmark on BODMAS / EMBER datasets."),
         ],
         header_bg=GREEN_TEXT, body_bg=LIGHT_GREEN_BG, body_size=14

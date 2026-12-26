@@ -1,25 +1,15 @@
+"""Fast Gradient Sign Method: one step of size epsilon."""
 import numpy as np
-from attacks.constraints import apply_pe_constraints
+
+import config
+
 
 class FGSMAttack:
-    def __init__(self, surrogate, epsilon=0.15):
-        # surrogate: The neural stunt double that gives us gradients
-        self.surrogate = surrogate
-        # epsilon: The attack step size (how strongly we nudge features)
+    def __init__(self, target, constraints, epsilon=config.EPSILON):
+        self.target = target           # any object with score_gradient()
+        self.constraints = constraints
         self.epsilon = epsilon
 
-    def perturb(self, X_malware, is_scaled_space=True):
-        """
-        Generate adversarial malware samples using a single gradient sign step:
-        x_adv = x - epsilon * sign(gradient)
-        """
-        # 1. Ask surrogate for gradient slopes (GPS directions)
-        gradients = self.surrogate.compute_gradient(X_malware)
-
-        # 2. Shift features in the negative gradient direction to decrease malware score
-        X_adv = X_malware - self.epsilon * np.sign(gradients)
-
-        # 3. Project through PE constraints to ensure it remains a valid Windows executable
-        X_adv_constrained = apply_pe_constraints(X_adv, X_malware, is_scaled_space=is_scaled_space)
-
-        return X_adv_constrained
+    def perturb(self, X):
+        X_adv = X - self.epsilon * np.sign(self.target.score_gradient(X))
+        return self.constraints.project(X_adv, X, self.epsilon)

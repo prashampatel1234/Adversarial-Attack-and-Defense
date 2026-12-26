@@ -1,0 +1,9 @@
+Model,Clean_Recall,Detected
+Isolation Forest,93.4,2335
+One-Class SVM,96.44,2411
+LOF,99.52,2488
+HBOS,92.4,2310
+Fuzzy Logic,94.48,2362
+Autoencoder,97.52,2438
+Deep SVDD,95.44,2386
+Surrogate,97.68,2442

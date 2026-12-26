@@ -1,0 +1,71 @@
+Model,Attack,Seed,ASR
+Isolation Forest,Direct query,42,9.067524115755626
+Isolation Forest,Best of 200 random,42,5.27331189710611
+Isolation Forest,Direct query,43,9.003215434083602
+Isolation Forest,Best of 200 random,43,5.080385852090032
+Isolation Forest,Direct query,44,9.196141479099678
+Isolation Forest,Best of 200 random,44,5.016077170418006
+Isolation Forest,Direct query,45,9.067524115755626
+Isolation Forest,Best of 200 random,45,5.144694533762058
+Isolation Forest,Direct query,46,9.32475884244373
+Isolation Forest,Best of 200 random,46,5.144694533762058
+One-Class SVM,Direct query,42,0.0
+One-Class SVM,Best of 200 random,42,0.0
+One-Class SVM,Direct query,43,0.0
+One-Class SVM,Best of 200 random,43,0.0
+One-Class SVM,Direct query,44,0.0
+One-Class SVM,Best of 200 random,44,0.0
+One-Class SVM,Direct query,45,0.0
+One-Class SVM,Best of 200 random,45,0.0
+One-Class SVM,Direct query,46,0.0
+One-Class SVM,Best of 200 random,46,0.0
+LOF,Direct query,42,1.7737003058103975
+LOF,Best of 200 random,42,1.4678899082568808
+LOF,Direct query,43,1.7125382262996942
+LOF,Best of 200 random,43,1.2844036697247707
+LOF,Direct query,44,1.7125382262996942
+LOF,Best of 200 random,44,1.4678899082568808
+LOF,Direct query,45,1.651376146788991
+LOF,Best of 200 random,45,1.4067278287461773
+LOF,Direct query,46,1.7125382262996942
+LOF,Best of 200 random,46,1.4678899082568808
+HBOS,Direct query,42,7.6923076923076925
+HBOS,Best of 200 random,42,1.3574660633484164
+HBOS,Direct query,43,7.627666451195863
+HBOS,Best of 200 random,43,1.4867485455720748
+HBOS,Direct query,44,7.6923076923076925
+HBOS,Best of 200 random,44,1.4221073044602457
+HBOS,Direct query,45,7.627666451195863
+HBOS,Best of 200 random,45,1.3574660633484164
+HBOS,Direct query,46,7.6923076923076925
+HBOS,Best of 200 random,46,1.3574660633484164
+Fuzzy Logic,Direct query,42,6.301718650541057
+Fuzzy Logic,Best of 200 random,42,4.7103755569700825
+Fuzzy Logic,Direct query,43,6.365372374283895
+Fuzzy Logic,Best of 200 random,43,4.328453214513049
+Fuzzy Logic,Direct query,44,6.301718650541057
+Fuzzy Logic,Best of 200 random,44,4.519414385741566
+Fuzzy Logic,Direct query,45,6.619987269255251
+Fuzzy Logic,Best of 200 random,45,4.328453214513049
+Fuzzy Logic,Direct query,46,6.365372374283895
+Fuzzy Logic,Best of 200 random,46,4.519414385741566
+Autoencoder,Direct query,42,33.12538989394885
+Autoencoder,Best of 200 random,42,14.535246412975672
+Autoencoder,Direct query,43,33.000623830318155
+Autoencoder,Best of 200 random,43,13.537117903930133
+Autoencoder,Direct query,44,33.0630068621335
+Autoencoder,Best of 200 random,44,13.100436681222707
+Autoencoder,Direct query,45,33.12538989394885
+Autoencoder,Best of 200 random,45,13.849033063006862
+Autoencoder,Direct query,46,33.18777292576419
+Autoencoder,Best of 200 random,46,13.474734872114785
+Deep SVDD,Direct query,42,10.834926704907584
+Deep SVDD,Best of 200 random,42,9.432759719566603
+Deep SVDD,Direct query,43,10.707456978967496
+Deep SVDD,Best of 200 random,43,9.050350541746335
+Deep SVDD,Direct query,44,10.89866156787763
+Deep SVDD,Best of 200 random,44,9.496494582536648
+Deep SVDD,Direct query,45,10.77119184193754
+Deep SVDD,Best of 200 random,45,9.496494582536648
+Deep SVDD,Direct query,46,10.89866156787763
+Deep SVDD,Best of 200 random,46,9.305289993626515
