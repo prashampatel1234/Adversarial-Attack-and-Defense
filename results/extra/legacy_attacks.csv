@@ -1,0 +1,25 @@
+Model,Attack,Adv_Recall,ASR,Evaded,Detected_Before
+Isolation Forest,Old simplified C&W,93.08,0.5995717344753747,14,2335
+One-Class SVM,Old simplified C&W,96.44,0.0,0,2411
+LOF,Old simplified C&W,99.48,0.1607717041800643,4,2488
+HBOS,Old simplified C&W,97.32,1.4285714285714286,33,2310
+Fuzzy Logic,Old simplified C&W,93.47999999999999,1.058425063505504,25,2362
+Autoencoder,Old simplified C&W,97.39999999999999,0.16406890894175555,4,2438
+Deep SVDD,Old simplified C&W,91.88,4.233025984911986,101,2386
+Surrogate,Old simplified C&W,95.88,1.8427518427518428,45,2442
+Isolation Forest,Old simplified MalGAN,92.92,0.8565310492505354,20,2335
+One-Class SVM,Old simplified MalGAN,96.44,0.0,0,2411
+LOF,Old simplified MalGAN,99.03999999999999,0.5627009646302251,14,2488
+HBOS,Old simplified MalGAN,97.04,0.7359307359307359,17,2310
+Fuzzy Logic,Old simplified MalGAN,93.88,0.6773920406435224,16,2362
+Autoencoder,Old simplified MalGAN,97.39999999999999,0.12305168170631665,3,2438
+Deep SVDD,Old simplified MalGAN,92.52,3.4786253143336126,83,2386
+Surrogate,Old simplified MalGAN,96.32,1.3923013923013923,34,2442
+Isolation Forest,Old constraint bug alone (no attack),93.56,0.1284796573875803,3,2335
+One-Class SVM,Old constraint bug alone (no attack),96.44,0.0,0,2411
+LOF,Old constraint bug alone (no attack),99.68,0.08038585209003216,2,2488
+HBOS,Old constraint bug alone (no attack),92.72,0.4329004329004329,10,2310
+Fuzzy Logic,Old constraint bug alone (no attack),94.88,0.04233700254022015,1,2362
+Autoencoder,Old constraint bug alone (no attack),97.6,0.04101722723543889,1,2438
+Deep SVDD,Old constraint bug alone (no attack),95.48,1.6764459346186085,40,2386
+Surrogate,Old constraint bug alone (no attack),97.84,0.04095004095004095,1,2442

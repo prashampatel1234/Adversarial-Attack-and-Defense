@@ -1,0 +1,41 @@
+Model,Baseline,Adv_Recall,ASR,Evaded,Detected_Before
+Isolation Forest,No attack,93.4,0.0,0,2335
+One-Class SVM,No attack,96.44,0.0,0,2411
+LOF,No attack,99.52,0.0,0,2488
+HBOS,No attack,92.4,0.0,0,2310
+Fuzzy Logic,No attack,94.48,0.0,0,2362
+Autoencoder,No attack,97.52,0.0,0,2438
+Deep SVDD,No attack,95.44,0.0,0,2386
+Surrogate,No attack,97.68,0.0,0,2442
+Isolation Forest,Constraints only,93.4,0.0,0,2335
+One-Class SVM,Constraints only,96.44,0.0,0,2411
+LOF,Constraints only,99.52,0.0,0,2488
+HBOS,Constraints only,92.4,0.0,0,2310
+Fuzzy Logic,Constraints only,94.48,0.0,0,2362
+Autoencoder,Constraints only,97.52,0.0,0,2438
+Deep SVDD,Constraints only,95.44,0.0,0,2386
+Surrogate,Constraints only,97.68,0.0,0,2442
+Isolation Forest,Uniform noise,93.24,0.8565310492505354,20,2335
+One-Class SVM,Uniform noise,96.44,0.0,0,2411
+LOF,Uniform noise,99.32,0.28135048231511256,7,2488
+HBOS,Uniform noise,98.0,0.3463203463203463,8,2310
+Fuzzy Logic,Uniform noise,94.24,0.550381033022862,13,2362
+Autoencoder,Uniform noise,97.44,0.12305168170631665,3,2438
+Deep SVDD,Uniform noise,93.76,2.5146689019279127,60,2386
+Surrogate,Uniform noise,97.52,0.1638001638001638,4,2442
+Isolation Forest,Sign noise,93.8,0.8137044967880086,19,2335
+One-Class SVM,Sign noise,96.44,0.0,0,2411
+LOF,Sign noise,99.44,0.3617363344051447,9,2488
+HBOS,Sign noise,99.52,0.12987012987012986,3,2310
+Fuzzy Logic,Sign noise,94.52000000000001,0.5927180355630821,14,2362
+Autoencoder,Sign noise,97.44,0.12305168170631665,3,2438
+Deep SVDD,Sign noise,93.60000000000001,3.352891869237217,80,2386
+Surrogate,Sign noise,97.39999999999999,0.45045045045045046,11,2442
+Isolation Forest,L2-matched noise (C&W),94.56,0.6852248394004282,16,2335
+One-Class SVM,L2-matched noise (C&W),96.44,0.0,0,2411
+LOF,L2-matched noise (C&W),97.8,2.009646302250804,50,2488
+HBOS,L2-matched noise (C&W),98.36,0.12987012987012986,3,2310
+Fuzzy Logic,L2-matched noise (C&W),93.96,1.3124470787468248,31,2362
+Autoencoder,L2-matched noise (C&W),95.0,2.6661197703035273,65,2438
+Deep SVDD,L2-matched noise (C&W),91.88,5.322715842414082,127,2386
+Surrogate,L2-matched noise (C&W),92.24,5.569205569205569,136,2442

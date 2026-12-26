@@ -1,28 +1,24 @@
+"""Projected Gradient Descent: repeated signed steps from one random start."""
 import numpy as np
-from attacks.constraints import apply_pe_constraints
+
+import config
+
 
 class PGDAttack:
-    def __init__(self, surrogate, epsilon=0.15, alpha=0.03, num_steps=10):
-        self.surrogate = surrogate
+    def __init__(self, target, constraints, epsilon=config.EPSILON, alpha=None,
+                 num_steps=config.PGD_STEPS, random_state=config.SEED):
+        self.target = target           # any object with score_gradient()
+        self.constraints = constraints
         self.epsilon = epsilon
-        self.alpha = alpha
+        self.alpha = config.PGD_ALPHA_RATIO * epsilon if alpha is None else alpha
         self.num_steps = num_steps
+        self.random_state = random_state
 
-    def perturb(self, X_malware, is_scaled_space=True):
-        """Multi-step iterative attack with uniform random restart."""
-        # 1. Start with small random noise within [-epsilon, +epsilon]
-        noise = np.random.uniform(-self.epsilon, self.epsilon, X_malware.shape)
-        X_adv = X_malware + noise
-
-        # 2. Iterative gradient descent steps
+    def perturb(self, X):
+        rng = np.random.default_rng(self.random_state)
+        noise = rng.uniform(-self.epsilon, self.epsilon, X.shape)
+        X_adv = self.constraints.project(X + noise, X, self.epsilon)
         for _ in range(self.num_steps):
-            gradients = self.surrogate.compute_gradient(X_adv)
-            # Take a small step alpha in the negative gradient direction
-            X_adv = X_adv - self.alpha * np.sign(gradients)
-            # Clip perturbation within the epsilon ball [-epsilon, +epsilon]
-            perturbation = np.clip(X_adv - X_malware, -self.epsilon, self.epsilon)
-            X_adv = X_malware + perturbation
-            # Project onto PE domain constraints at every step
-            X_adv = apply_pe_constraints(X_adv, X_malware, is_scaled_space=is_scaled_space)
-
+            step = self.alpha * np.sign(self.target.score_gradient(X_adv))
+            X_adv = self.constraints.project(X_adv - step, X, self.epsilon)
         return X_adv
